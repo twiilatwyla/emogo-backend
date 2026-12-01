@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pymongo>=4.6
+python-multipart>=0.0.9
+tzdata
