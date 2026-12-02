@@ -109,6 +109,7 @@ def create_record(
     accuracy: Optional[float] = Form(None),
     client_time: str = Form(""),
     device: str = Form(""),
+    participant: str = Form(""),
     video: Optional[UploadFile] = File(None),
 ):
     if mood not in MOODS:
@@ -117,7 +118,8 @@ def create_record(
     db = get_db()
     now = datetime.now(timezone.utc)
     record_id = str(uuid.uuid4())
-    base = {"record_id": record_id, "server_time": now, "client_time": client_time, "device": device}
+    base = {"record_id": record_id, "participant": participant.strip(), "server_time": now,
+            "client_time": client_time, "device": device}
     saved = {}
 
     db.sentiments.insert_one({**base, "mood": mood, "mood_label": MOODS[mood], "note": note})
@@ -227,12 +229,12 @@ def e(x) -> str:
 def export_page():
     s, g, v = fetch("sentiments"), fetch("gps"), fetch("vlogs")
 
-    s_rows = [[e(r["server_time_taipei"]), e(r.get("mood")), e(r.get("mood_label")), e(r.get("note")),
+    s_rows = [[e(r["server_time_taipei"]), e(r.get("participant")), e(r.get("mood")), e(r.get("mood_label")), e(r.get("note")),
                e(r["record_id"][:8])] for r in s]
-    g_rows = [[e(r["server_time_taipei"]), e(r.get("latitude")), e(r.get("longitude")), e(r.get("accuracy_m")),
+    g_rows = [[e(r["server_time_taipei"]), e(r.get("participant")), e(r.get("latitude")), e(r.get("longitude")), e(r.get("accuracy_m")),
                f"<a href='https://www.google.com/maps?q={e(r.get('latitude'))},{e(r.get('longitude'))}' target='_blank'>map</a>",
                e(r["record_id"][:8])] for r in g]
-    v_rows = [[e(r["server_time_taipei"]),
+    v_rows = [[e(r["server_time_taipei"]), e(r.get("participant")),
                f"<video src='/vlogs/{e(r['file_id'])}' controls preload='metadata' width='180'></video>",
                f"<a href='/vlogs/{e(r['file_id'])}?download=true'>download</a>",
                e(round(r.get("size_bytes", 0) / 1024)) + " KB", e(r["record_id"][:8])] for r in v]
@@ -268,9 +270,9 @@ def export_page():
 <body>
   <h1>EmoGo Data Export</h1>
   <p class="sub">All times are Asia/Taipei (UTC+8). Span = last record − first record.</p>
-  {section("😊 Sentiments", "sentiments", s, ["Time", "Mood (1-5)", "Label", "Note", "Record"], s_rows)}
-  {section("📍 GPS Coordinates", "gps", g, ["Time", "Latitude", "Longitude", "Accuracy (m)", "Map", "Record"], g_rows)}
-  {section("🎥 Vlogs", "vlogs", v, ["Time", "Preview", "File", "Size", "Record"], v_rows,
+  {section("😊 Sentiments", "sentiments", s, ["Time", "Participant", "Mood (1-5)", "Label", "Note", "Record"], s_rows)}
+  {section("📍 GPS Coordinates", "gps", g, ["Time", "Participant", "Latitude", "Longitude", "Accuracy (m)", "Map", "Record"], g_rows)}
+  {section("🎥 Vlogs", "vlogs", v, ["Time", "Participant", "Preview", "File", "Size", "Record"], v_rows,
            ' <a href="/export/vlogs.zip">All videos (ZIP)</a>')}
 </body></html>"""
     return HTMLResponse(page)
